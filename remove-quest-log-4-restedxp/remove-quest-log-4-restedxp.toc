@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: remove-quest-log-4-restedxp
+## Notes: Keeps the Blizzard objective tracker hidden to make room for RestedXP.
+## Author: redthepro
+## Version: 1.0.0
+## SavedVariables: RemoveQuestLog4RestedXPDB
+## OptionalDeps: RXPGuides, Blizzard_ObjectiveTracker
+
+RemoveQuestLog.lua
