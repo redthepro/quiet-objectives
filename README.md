@@ -1,5 +1,7 @@
 # Quiet Objectives
 
+<img src="curseforge/logo.png" alt="Quiet Objectives project logo" width="96" height="96">
+
 Quiet Objectives hides the on-screen quest tracker in **WoW Forever** and the **Profession reagents** dropdown from SkillUp Forever. Use it to make room for RestedXP or keep the right side of your screen clear. The quest journal, map pins and tracked profession routes stay available.
 
 ## Install

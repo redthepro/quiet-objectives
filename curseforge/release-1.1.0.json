@@ -1,0 +1,22 @@
+{
+  "changelog": "- Hide SkillUp Forever’s Profession reagents dropdown, including its header and reserved space. Your tracked route and shopping list stay available in the profession window.\n- Use `/rql show` to restore the Blizzard tracker and return control of the reagent dropdown to SkillUp.\n- The addon is now named Quiet Objectives. Existing installations keep their folder, slash commands and saved setting.",
+  "changelogType": "markdown",
+  "displayName": "Quiet Objectives 1.1.0",
+  "gameVersions": [
+    17053
+  ],
+  "releaseType": "release",
+  "isMarkedForManualRelease": false,
+  "relations": {
+    "projects": [
+      {
+        "slug": "skillup-forever",
+        "type": "optionalDependency"
+      },
+      {
+        "slug": "restedxp-guide",
+        "type": "optionalDependency"
+      }
+    ]
+  }
+}
