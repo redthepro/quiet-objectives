@@ -1,9 +1,10 @@
 ## Interface: 16001
-## Title: remove-quest-log-4-restedxp
-## Notes: Keeps the Blizzard objective tracker hidden to make room for RestedXP.
+## Title: Quiet Objectives
+## Notes: Hides the Blizzard objective tracker and SkillUp Forever's Profession reagents section.
 ## Author: redthepro
-## Version: 1.0.0
+## X-Website: https://github.com/redthepro/quiet-objectives
+## Version: 1.1.0
 ## SavedVariables: RemoveQuestLog4RestedXPDB
-## OptionalDeps: RXPGuides, Blizzard_ObjectiveTracker
+## OptionalDeps: RXPGuides, Blizzard_ObjectiveTracker, SkillUpForever
 
 RemoveQuestLog.lua

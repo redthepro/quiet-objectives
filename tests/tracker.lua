@@ -84,6 +84,7 @@ end)
 Scenario("restore, command normalization, persistence, and disabled hooks", function(e, Frame, Load, Event, Command)
     e.ObjectiveTrackerFrame = Frame()
     Load({ enabled = false })
+    assert(e.SLASH_REMOVEQUESTLOG4RESTEDXP1 == "/rql" and e.SLASH_REMOVEQUESTLOG4RESTEDXP3 == "/quietobjectives")
     Event("ADDON_LOADED", addon)
     assert(e.ObjectiveTrackerFrame.shown)
     Command(" HIDE ")
@@ -138,6 +139,60 @@ Scenario("invalid saved settings recover to enabled", function(e, Frame, Load, E
     Load("invalid")
     Event("ADDON_LOADED", addon)
     assert(e.RemoveQuestLog4RestedXPDB.enabled and not e.ObjectiveTrackerFrame.shown)
+end)
+
+Scenario("hides only SkillUp's reagent rows and restores its own visibility rules", function(e, Frame, Load, Event, Command)
+    local rows = { "Dream Dust", "Greater Eternal Essence" }
+    local showRoutes = true
+    local section = { refreshes = 0 }
+    function section:LayoutContents() return showRoutes and rows or nil end
+    function section:MarkDirty() self.refreshes = self.refreshes + 1 end
+    e.SkillUpForeverObjectiveTracker = section
+    e.ObjectiveTrackerFrame, e.ProfessionsFrame = Frame(), Frame()
+    e.ForeverTrackerHostFrame = Frame()
+    Load({ enabled = false })
+    Event("ADDON_LOADED", addon)
+    assert(section:LayoutContents() == rows)
+    Command("hide")
+    assert(not e.ObjectiveTrackerFrame.shown and section:LayoutContents() == nil)
+    assert(e.ProfessionsFrame.shown and e.ForeverTrackerHostFrame.shown)
+    local refreshes = section.refreshes
+    Event("ADDON_LOADED", "Unrelated")
+    assert(section.refreshes == refreshes)
+    Command("show")
+    assert(section:LayoutContents() == rows and e.ObjectiveTrackerFrame.shown)
+    showRoutes = false
+    Command("hide")
+    Command("show")
+    assert(section:LayoutContents() == nil and #rows == 2)
+end)
+
+Scenario("a reagent section created after world entry is hidden on its first layout", function(e, _, Load, Event, Command)
+    local onReady
+    e.ForeverCoreLoader = { OnReady = function(fn) assert(not onReady) onReady = fn end }
+    e.hooksecurefunc = function(object, key, hook)
+        local original = object[key]
+        object[key] = function(...)
+            local result = original(...)
+            hook(...)
+            return result
+        end
+    end
+    local sections = {}
+    function sections.Create(name)
+        local section = { LayoutContents = function() return "rows" end, MarkDirty = function() end }
+        e[name] = section
+        return section
+    end
+    Load()
+    Event("ADDON_LOADED", addon)
+    Event("PLAYER_ENTERING_WORLD")
+    onReady({ TrackerSection = sections })
+    local other = sections.Create("UnrelatedProfessionSection")
+    local reagents = sections.Create("SkillUpForeverObjectiveTracker")
+    assert(other:LayoutContents() == "rows" and reagents:LayoutContents() == nil)
+    Command("show")
+    assert(reagents:LayoutContents() == "rows")
 end)
 
 print(count .. " scenarios passed (Lua " .. _VERSION .. ")")

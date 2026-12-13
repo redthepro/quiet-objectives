@@ -1,13 +1,14 @@
--- Hide only the on-screen Blizzard tracker. Keep the quest journal and quest
--- watches intact so RestedXP can still read them.
+-- Hide the on-screen trackers while leaving quest watches and profession routes intact.
 local addonName = ...
 local events = CreateFrame("Frame")
 local hooked = setmetatable({}, { __mode = "k" })
 local ready = false
 local pendingRestore = false
+local reagentSection
+local watchingForeverCore = false
 
 local function Print(message)
-    DEFAULT_CHAT_FRAME:AddMessage("|cff80c0ffremove-quest-log-4-restedxp:|r " .. message)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff80c0ffQuiet Objectives|r - " .. message)
 end
 
 local function CanChange(frame)
@@ -21,8 +22,42 @@ local function HideTracker(frame)
     end
 end
 
-local function Apply()
+local function UpdateReagents(refresh)
+    local section = SkillUpForeverObjectiveTracker
+    if not section or not section.LayoutContents or not section.MarkDirty then return end
+    if section ~= reagentSection then
+        reagentSection = section
+        -- ForeverCore measures each section's rows to size the shared column.
+        -- An empty layout also removes the header, background and reserved space.
+        local layout = section.LayoutContents
+        section.LayoutContents = function(self, ...)
+            if not RemoveQuestLog4RestedXPDB.enabled then
+                return layout(self, ...)
+            end
+        end
+        refresh = true
+    end
+    if refresh then section:MarkDirty() end
+end
+
+local function WatchReagentCreation()
+    if watchingForeverCore or not (ForeverCoreLoader and ForeverCoreLoader.OnReady) then return end
+    watchingForeverCore = true
+    ForeverCoreLoader.OnReady(function(core)
+        local sections = core and core.TrackerSection
+        if sections and sections.Create then
+            -- SkillUp can initialize after the login and addon-loaded events.
+            hooksecurefunc(sections, "Create", function(name)
+                if name == "SkillUpForeverObjectiveTracker" then UpdateReagents() end
+            end)
+        end
+    end, addonName)
+end
+
+local function Apply(refreshReagents)
     if not ready then return end
+    WatchReagentCreation()
+    UpdateReagents(refreshReagents)
 
     -- Forever uses ObjectiveTrackerFrame. QuestWatchFrame covers the older
     -- Blizzard tracker if a compatible client exposes that instead.
@@ -43,7 +78,7 @@ end
 local function Restore()
     pendingRestore = false
     -- Apply also discovers a tracker loaded after the user changed the setting.
-    Apply()
+    Apply(true)
     for frame in pairs(hooked) do
         if CanChange(frame) then
             frame:Show()
@@ -76,6 +111,7 @@ end)
 
 SLASH_REMOVEQUESTLOG4RESTEDXP1 = "/rql"
 SLASH_REMOVEQUESTLOG4RESTEDXP2 = "/removequestlog"
+SLASH_REMOVEQUESTLOG4RESTEDXP3 = "/quietobjectives"
 SlashCmdList.REMOVEQUESTLOG4RESTEDXP = function(message)
     if not ready then return end
     local command = (message or ""):match("^%s*(.-)%s*$"):lower()
@@ -83,18 +119,18 @@ SlashCmdList.REMOVEQUESTLOG4RESTEDXP = function(message)
         RemoveQuestLog4RestedXPDB.enabled = command == "hide"
         if RemoveQuestLog4RestedXPDB.enabled then
             pendingRestore = false
-            Apply()
-            Print("Blizzard tracker hiding enabled.")
+            Apply(true)
+            Print("Hiding the quest tracker and Profession reagents.")
         else
             Restore()
-            Print("Blizzard tracker restored.")
+            Print("Quest tracker restored. SkillUp controls Profession reagents.")
         end
         if InCombatLockdown() then
             Print("Protected tracker visibility changes will finish after combat.")
         end
     elseif command == "status" then
-        Print(RemoveQuestLog4RestedXPDB.enabled and "Blizzard tracker hiding is enabled." or "Blizzard tracker hiding is disabled.")
+        Print(RemoveQuestLog4RestedXPDB.enabled and "Quest tracker and Profession reagents hiding is enabled." or "Quest tracker and Profession reagents hiding is disabled.")
     else
-        Print("/rql hide - hide Blizzard tracker; /rql show - restore it; /rql status - show setting.")
+        Print("/rql hide - hide both trackers. /rql show - restore them. /rql status - show setting.")
     end
 end
